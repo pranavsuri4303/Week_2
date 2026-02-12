@@ -41,7 +41,7 @@ public class MyProtocol extends IRDTProtocol {
     private Integer[][] sendBuffer; // sendBuffer[i] = payload bytes for packet i
     private boolean[] senderAcked;  // senderAcked[i] = true if packet i was ACKed
     private long[] sendTime;        // sendTime[i] = timestamp of last send of packet i
-
+    private int[] sendCount;
     // ========================================================================
     //  SENDER — runs on machine A
     // ========================================================================
@@ -64,6 +64,7 @@ public class MyProtocol extends IRDTProtocol {
         sendBuffer  = new Integer[totalPackets][];
         senderAcked = new boolean[totalPackets];
         sendTime    = new long[totalPackets];
+        sendCount   = new int[totalPackets];
 
         for (int i = 0; i < totalPackets; i++) {
             int offset = i * DATASIZE;
@@ -147,27 +148,27 @@ public class MyProtocol extends IRDTProtocol {
         System.arraycopy(payload, 0, pkt, HEADER_SIZE, payload.length);
 
         getNetworkLayer().sendPacket(pkt);
-        sendTime[seqNum] = System.currentTimeMillis();
-        framework.Utils.Timeout.SetTimeout(TIMEOUT_MS, this, seqNum);
+        sendCount[seqNum]++;
+        // Encode both seqNum and sendCount into the tag
+        int currentCount = sendCount[seqNum];
+        framework.Utils.Timeout.SetTimeout(TIMEOUT_MS, this, new int[]{seqNum, currentCount});
 
         System.out.println("[SND] " + (isRetransmit ? "Re-sent" : "Sent") +
                                    " #" + seqNum + "/" + (totalPackets - 1) + (isFin ? " [FIN]" : ""));
     }
-
     // ========================================================================
     //  TIMEOUT — fires on the sender machine when a packet might be lost
     // ========================================================================
     @Override
     public void TimeoutElapsed(Object tag) {
-        int seqNum = (Integer) tag;
+        int[] info = (int[]) tag;
+        int seqNum = info[0];
+        int countWhenSent = info[1];
 
-        // Ignore stale timers: packet already ACKed or outside current window
+        // Ignore if ACKed, outside window, or packet was re-sent since this timer was set
         if (seqNum < sendBase || seqNum >= totalPackets) return;
         if (senderAcked[seqNum]) return;
-
-        // Guard against spurious retransmits from overlapping timers
-        long elapsed = System.currentTimeMillis() - sendTime[seqNum];
-        if (elapsed < TIMEOUT_MS - 50) return;
+        if (sendCount[seqNum] != countWhenSent) return;  // stale timer
 
         sendDataPacket(seqNum, true);
     }
