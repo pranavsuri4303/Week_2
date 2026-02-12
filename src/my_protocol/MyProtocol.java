@@ -26,9 +26,9 @@ import java.util.Arrays;
 public class MyProtocol extends IRDTProtocol {
 
     static final int HEADER_SIZE  = 3;
-    static final int DATASIZE     = 100;     // bytes of payload per packet
-    static final int WINDOW_SIZE  = 10;      // max unACKed packets in flight
-    static final int TIMEOUT_MS   = 500;    // retransmission timeout
+    static final int DATASIZE     = 512;     // bytes of payload per packet
+    static final int WINDOW_SIZE  = 20;      // max unACKed packets in flight
+    static final int TIMEOUT_MS   = 1200;    // retransmission timeout
 
     static final int FLAG_DATA = 0x01;
     static final int FLAG_ACK  = 0x02;
@@ -120,7 +120,7 @@ public class MyProtocol extends IRDTProtocol {
         }
 
         // Brief pause so the framework can wrap up
-        try { Thread.sleep(1500); } catch (InterruptedException e) { /* ok */ }
+        try { Thread.sleep(2000); } catch (InterruptedException e) { /* ok */ }
     }
 
     /** Send all not-yet-sent packets that fall within [sendBase, sendBase+WINDOW_SIZE). */
