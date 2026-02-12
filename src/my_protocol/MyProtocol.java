@@ -27,8 +27,8 @@ public class MyProtocol extends IRDTProtocol {
 
     static final int HEADER_SIZE  = 3;
     static final int DATASIZE     = 100;     // bytes of payload per packet
-    static final int WINDOW_SIZE  = 20;      // max unACKed packets in flight
-    static final int TIMEOUT_MS   = 1000;    // retransmission timeout
+    static final int WINDOW_SIZE  = 10;      // max unACKed packets in flight
+    static final int TIMEOUT_MS   = 500;    // retransmission timeout
 
     static final int FLAG_DATA = 0x01;
     static final int FLAG_ACK  = 0x02;
@@ -240,10 +240,10 @@ public class MyProtocol extends IRDTProtocol {
                     // Always ACK the packet we just received (selective repeat)
                     sendAck(seqNum);
 
-                    // Also ACK the highest in-order packet (helps if earlier ACKs were lost)
-                    if (expectedSeqNum > 0 && (expectedSeqNum - 1) != seqNum) {
-                        sendAck(expectedSeqNum - 1);
-                    }
+//                    // Also ACK the highest in-order packet (helps if earlier ACKs were lost)
+//                    if (expectedSeqNum > 0 && (expectedSeqNum - 1) != seqNum) {
+//                        sendAck(expectedSeqNum - 1);
+//                    }
 
                     // Are we done? All packets up to and including FIN have been delivered.
                     if (receivedFin && expectedSeqNum > finSeqNum) {
